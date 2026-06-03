@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:fragment="layout (roomNav)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Echoes of the Mind — ' + ${room.displayName}">Echoes of the Mind</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body class="game-body">
+
+    <div class="game-viewport" id="game-viewport">
+
+        <header class="game-header">
+            <h1 class="game-title">Echoes of the Mind</h1>
+            <p class="game-location">
+                Location:
+                <strong th:text="${room.displayName}">Bedroom</strong>
+            </p>
+        </header>
+
+        <div class="game-stage">
+
+            <section class="scene-frame" id="scene" aria-label="Current scene">
+                <img class="scene-image"
+                     th:src="${room.imagePath}"
+                     th:alt="|${room.displayName} scene|"
+                     width="800"
+                     height="600">
+            </section>
+
+            <div class="game-console">
+
+                <aside class="hud-panel" id="hud" aria-label="Player status">
+                    <div class="hud-block">
+                        <span class="hud-label">Glowsticks</span>
+                        <span class="glowstick-meter"
+                              th:attr="aria-label=|'${gameState.glowsticks} glowsticks remaining'|">
+                            <span th:each="i : ${#numbers.sequence(1, gameState.glowsticks)}"
+                                  class="glowstick-icon"
+                                  aria-hidden="true">🟢</span>
+                            <span th:if="${gameState.glowsticks == 0}"
+                                  class="glowstick-empty">None remaining</span>
+                        </span>
+                    </div>
+
+                    <div class="hud-block">
+                        <span class="hud-label">Discovered Clues</span>
+                        <ul class="clue-list">
+                            <li th:each="clue : ${gameState.discoveredClues}"
+                                th:text="${clue.title}">Clue title</li>
+                            <li th:if="${#lists.isEmpty(gameState.discoveredClues)}"
+                                class="clue-empty">No clues discovered yet</li>
+                        </ul>
+                    </div>
+                </aside>
+
+                <nav class="nav-panel" id="navigation" aria-label="Room navigation">
+                    <h2 class="nav-heading">Move</h2>
+                    <div class="nav-actions" th:replace="${roomNav}">
+                        <!-- Room-specific navigation forms injected here -->
+                    </div>
+                </nav>
+
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

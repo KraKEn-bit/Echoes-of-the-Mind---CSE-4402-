@@ -1,0 +1,24 @@
+# Blender 4.5.3 LTS MTL File: 'None'
+# www.blender.org
+
+newmtl Chandelier_SHD
+Ka 0.500000 0.500000 0.500000
+Ks 1.000000 1.000000 1.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 3
+map_Kd Mediaval Chandelier/textures/Chandelier_SHD_albedo.jpg
+map_Ns Mediaval Chandelier/textures/Chandelier_SHD_roughness.jpg
+map_refl Mediaval Chandelier/textures/Chandelier_SHD_metallic.jpg
+map_Bump -bm 1.000000 Mediaval Chandelier/textures/Chandelier_SHD_normal.png
+
+newmtl fire
+Ns 63.117920
+Ka 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+illum 2
+map_Kd Mediaval Chandelier/textures/albedo.jpg
+map_d Mediaval Chandelier/textures/alpha.jpg

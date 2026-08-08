@@ -1,0 +1,8 @@
+# Act-1 fallback material (textures optional)
+
+newmtl table_with_drawers
+Ka 1.0 1.0 1.0
+Kd 0.43 0.29 0.19
+Ks 0.0 0.0 0.0
+d 1.0
+illum 1

@@ -1,0 +1,73 @@
+# Blender 4.5.3 LTS MTL File: 'None'
+# www.blender.org
+
+newmtl 1
+Ns 20.000006
+Ka 1.000000 1.000000 1.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 1
+map_Kd Old Sofa/textures/Box001_1_Diffuse.png
+map_Ks Old Sofa/textures/Box001_1_Specular.png
+
+newmtl 2
+Ns 20.000006
+Ka 1.000000 1.000000 1.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 1
+map_Kd Old Sofa/textures/Box001_2_Diffuse.png
+map_Ks Old Sofa/textures/Box001_2_Specular.png
+
+newmtl 3
+Ns 20.000006
+Ka 1.000000 1.000000 1.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 1
+map_Kd Old Sofa/textures/Box001_3_Diffuse.png
+map_Ks Old Sofa/textures/Box001_3_Specular.png
+
+newmtl 4
+Ns 20.000006
+Ka 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 1
+map_Kd Old Sofa/textures/Box001_4_Diffuse.png
+
+newmtl 5
+Ns 20.000006
+Ka 1.000000 1.000000 1.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 1
+map_Kd Old Sofa/textures/Box001_5_Diffuse.png
+map_Ks Old Sofa/textures/Box001_5_Specular.png
+
+newmtl 6
+Ns 20.000006
+Ka 1.000000 1.000000 1.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 1
+map_Kd Old Sofa/textures/Box001_6_Diffuse.png
+map_Ks Old Sofa/textures/Box001_6_Specular.png
+
+newmtl 7
+Ns 20.000006
+Ka 1.000000 1.000000 1.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 1
+map_Kd Old Sofa/textures/Box001_7_Diffuse.png
+map_Ks Old Sofa/textures/Box001_7_Specular.png
+map_Bump -bm 1.000000 Old Sofa/textures/Box001_7_Normal.png

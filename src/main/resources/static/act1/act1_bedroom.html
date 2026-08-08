@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Echoes of the Mind — Act 1 Bedroom</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050403;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Crosshair */
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            margin-top: -4px;
+            margin-left: -4px;
+            background-color: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 100;
+            box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+        }
+
+        /* HUD Prompts */
+        #hud-prompt {
+            position: fixed;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #f0e6d2;
+            font-size: 1.15rem;
+            font-weight: 600;
+            background: rgba(15, 12, 10, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.5);
+            padding: 8px 24px;
+            border-radius: 20px;
+            pointer-events: none;
+            z-index: 100;
+            display: none;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+        }
+
+        #hud-message {
+            position: fixed;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ffd700;
+            font-size: 1.1rem;
+            background: rgba(20, 15, 10, 0.9);
+            border: 1px solid #8b6d43;
+            padding: 10px 28px;
+            border-radius: 6px;
+            pointer-events: none;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="crosshair"></div>
+    <div id="hud-prompt"></div>
+    <div id="hud-message"></div>
+
+    <canvas id="game-canvas"></canvas>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { RoomBuilder } from './js/act1/RoomBuilder.js';
+        import { LightingManager } from './js/act1/LightingManager.js';
+        import { AudioManager } from './js/act1/AudioManager.js';
+        import { PlayerController } from './js/act1/PlayerController.js';
+        import { InteractionManager } from './js/act1/InteractionManager.js';
+
+        // HUD Helper object
+        const hudOverlay = {
+            setPrompt(text) {
+                const el = document.getElementById('hud-prompt');
+                if (el) {
+                    el.innerText = text;
+                    el.style.display = text ? 'block' : 'none';
+                }
+            },
+            clearPrompt() {
+                const el = document.getElementById('hud-prompt');
+                if (el) el.style.display = 'none';
+            },
+            showMessage(text) {
+                const el = document.getElementById('hud-message');
+                if (el) {
+                    el.innerText = text;
+                    el.style.display = 'block';
+                    setTimeout(() => {
+                        el.style.display = 'none';
+                    }, 4000);
+                }
+            }
+        };
+
+        // Init Scene
+        const canvas = document.getElementById('game-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0806);
+
+        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 100);
+
+        // Build Room & Managers
+        const roomBuilder = new RoomBuilder(scene);
+        const lightingManager = new LightingManager(scene);
+        const audioManager = new AudioManager();
+
+        // Player Controller (Spawns safely at 0, 1.6, 2.5)
+        const playerController = new PlayerController(camera, canvas, roomBuilder.getColliders());
+
+        // Interaction Manager
+        const interactionManager = new InteractionManager(
+            camera,
+            scene,
+            roomBuilder.getBoxes(),
+            audioManager,
+            lightingManager,
+            hudOverlay
+        );
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Loop
+        let lastTime = performance.now();
+        function animate(currentTime) {
+            requestAnimationFrame(animate);
+
+            const deltaTime = Math.min((currentTime - lastTime) / 1000, 0.1);
+            lastTime = currentTime;
+
+            playerController.update(deltaTime);
+            lightingManager.updateFlashlight(camera);
+            interactionManager.update(deltaTime);
+
+            renderer.render(scene, camera);
+        }
+
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>

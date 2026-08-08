@@ -1,0 +1,14 @@
+# Blender 4.5.3 LTS MTL File: 'None'
+# www.blender.org
+
+newmtl key
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd Mediaval Key/textures/old key low_key_BaseColor.1001.png
+map_Ns Mediaval Key/textures/old key low_key_Roughness.1001.png
+map_refl Mediaval Key/textures/old key low_key_Metallic.1001.png
+map_Bump -bm 1.000000 Mediaval Key/textures/old key low_key_Normal.1001.png

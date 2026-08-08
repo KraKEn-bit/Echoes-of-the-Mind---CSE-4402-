@@ -1,0 +1,25 @@
+# Blender 4.5.3 LTS MTL File: 'None'
+# www.blender.org
+
+newmtl Material.002
+Ka 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 1
+map_Kd Wooden Door/textures/Material.001_albedo.jpg
+map_Ns Wooden Door/textures/Material.001_roughness.jpg
+map_Bump -bm 1.000000 Wooden Door/textures/Material.001_normal.jpg
+
+newmtl None
+Ka 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 1
+map_Kd Wooden Door/textures/DefaultMaterial_albedo.jpg
+map_Ns Wooden Door/textures/DefaultMaterial_roughness.jpg
+map_refl Wooden Door/textures/DefaultMaterial_metallic.jpg
+map_Bump -bm 1.000000 Wooden Door/textures/DefaultMaterial_normal.jpg

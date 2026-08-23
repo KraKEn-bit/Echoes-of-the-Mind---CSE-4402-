@@ -1,5 +1,6 @@
 package com.echoesofthemind.world;
 
+import com.echoesofthemind.puzzle.ClueId;
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.RotateTransition;
@@ -14,8 +15,7 @@ import javafx.util.Duration;
 public class InteractableBox {
 
     private final Node node;
-    private final String clueText;
-    private final String hintLabel;
+    private final ClueId clueId;
 
     private final double centerX;
     private final double centerY;
@@ -38,8 +38,7 @@ public class InteractableBox {
 
     public InteractableBox(
             Node node,
-            String hintLabel,
-            String clueText,
+            ClueId clueId,
             double centerX,
             double centerY,
             double centerZ,
@@ -47,14 +46,13 @@ public class InteractableBox {
             double height,
             double depth,
             double restTranslateY) {
-        this(node, hintLabel, clueText, centerX, centerY, centerZ, width, height, depth,
+        this(node, clueId, centerX, centerY, centerZ, width, height, depth,
                 centerX, restTranslateY, centerZ);
     }
 
     public InteractableBox(
             Node node,
-            String hintLabel,
-            String clueText,
+            ClueId clueId,
             double centerX,
             double centerY,
             double centerZ,
@@ -65,8 +63,7 @@ public class InteractableBox {
             double restTranslateY,
             double restTranslateZ) {
         this.node = node;
-        this.hintLabel = hintLabel;
-        this.clueText = clueText;
+        this.clueId = clueId;
         this.centerX = centerX;
         this.centerY = centerY;
         this.centerZ = centerZ;
@@ -79,24 +76,12 @@ public class InteractableBox {
         this.centerOffsetY = centerY - restTranslateY;
     }
 
+    public ClueId getClueId() {
+        return clueId;
+    }
+
     public Node getNode() {
         return node;
-    }
-
-    public String getClueText() {
-        return clueText;
-    }
-
-    public String getHintLabel() {
-        return hintLabel;
-    }
-
-    public boolean isInspected() {
-        return inspected;
-    }
-
-    public boolean isAnimating() {
-        return animating;
     }
 
     public double getCenterX() {

@@ -50,7 +50,7 @@ public final class ObjLoader {
     }
 
     public static LoadedMesh load(Path objFile, Color fallbackDiffuse) throws IOException {
-        return load(objFile, fallbackDiffuse, null, null);
+        return load(objFile, fallbackDiffuse, null, null, GameConstants.MAX_OBJ_FACES);
     }
 
     /**
@@ -62,6 +62,26 @@ public final class ObjLoader {
             Color fallbackDiffuse,
             Double minNativeZ,
             Double maxNativeZ) throws IOException {
+        return load(objFile, fallbackDiffuse, minNativeZ, maxNativeZ, GameConstants.MAX_OBJ_FACES);
+    }
+
+    public static LoadedMesh load(
+            Path objFile,
+            Color fallbackDiffuse,
+            Double minNativeZ,
+            Double maxNativeZ,
+            int maxFaces) throws IOException {
+        return load(objFile, fallbackDiffuse, minNativeZ, maxNativeZ, maxFaces, false);
+    }
+
+    /** When {@code skipTextures} is true, companion .mtl / map_Kd images are ignored entirely. */
+    public static LoadedMesh load(
+            Path objFile,
+            Color fallbackDiffuse,
+            Double minNativeZ,
+            Double maxNativeZ,
+            int maxFaces,
+            boolean skipTextures) throws IOException {
         List<double[]> vertices = new ArrayList<>();
         List<double[]> texCoords = new ArrayList<>();
         List<int[]> faceVertexIndices = new ArrayList<>();
@@ -111,8 +131,14 @@ public final class ObjLoader {
         if (vertices.isEmpty() || faceVertexIndices.isEmpty()) {
             throw new IOException("No geometry found in " + objFile);
         }
+        if (faceVertexIndices.size() > maxFaces) {
+            throw new IOException(
+                    faceVertexIndices.size() + " faces exceeds limit of "
+                            + maxFaces + " in " + objFile.getFileName());
+        }
 
-        return buildMesh(objFile, fallbackDiffuse, vertices, texCoords, faceVertexIndices, faceTexIndices);
+        return buildMesh(
+                objFile, fallbackDiffuse, vertices, texCoords, faceVertexIndices, faceTexIndices, skipTextures);
     }
 
     private static boolean vertexInNativeZBounds(
@@ -136,7 +162,8 @@ public final class ObjLoader {
             List<double[]> vertices,
             List<double[]> texCoords,
             List<int[]> faceVertexIndices,
-            List<int[]> faceTexIndices) throws IOException {
+            List<int[]> faceTexIndices,
+            boolean skipTextures) throws IOException {
         boolean[] used = new boolean[vertices.size()];
         for (int[] vi : faceVertexIndices) {
             for (int index : vi) {
@@ -206,7 +233,7 @@ public final class ObjLoader {
         MeshView view = new MeshView(mesh);
         view.setCullFace(CullFace.NONE);
 
-        Image diffuse = MtlLoader.loadFirstDiffuseTexture(objFile, fallbackDiffuse);
+        Image diffuse = skipTextures ? null : MtlLoader.loadFirstDiffuseTexture(objFile, fallbackDiffuse);
         if (diffuse != null) {
             PhongMaterial textured = new PhongMaterial();
             textured.setDiffuseMap(diffuse);

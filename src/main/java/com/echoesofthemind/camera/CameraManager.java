@@ -26,12 +26,21 @@ public class CameraManager {
 
     private List<CollisionBounds> colliders = Collections.emptyList();
 
+    private double roomHalfX = GameConstants.ROOM_HALF_SIZE;
+    private double roomHalfZ = GameConstants.ROOM_HALF_SIZE;
+
     private double posX;
     private double posY = GameConstants.EYE_HEIGHT;
     private double posZ;
 
     private double yawDegrees;
     private double pitchDegrees;
+    private double shakeOffsetX;
+    private double shakeOffsetY;
+    private double shakeIntensity;
+    private double shakeDurationRemaining;
+
+    private final java.util.Random shakeRng = new java.util.Random();
 
     public CameraManager() {
         camera.setNearClip(0.1);
@@ -75,12 +84,35 @@ public class CameraManager {
         this.colliders = colliders != null ? colliders : Collections.emptyList();
     }
 
+    public void setRoomBounds(double halfX, double halfZ) {
+        this.roomHalfX = halfX;
+        this.roomHalfZ = halfZ;
+        clampInsideRoom();
+        syncTransforms();
+    }
+
     public void setSpawn(double x, double z, double yaw) {
         posX = x;
         posZ = z;
         posY = GameConstants.EYE_HEIGHT;
         yawDegrees = yaw;
         pitchDegrees = 0;
+        syncTransforms();
+    }
+
+    /** Instantly aim at a world point — used for scripted scare framing. */
+    public void snapLookAt(double targetX, double targetY, double targetZ) {
+        double dx = targetX - posX;
+        double dy = targetY - posY;
+        double dz = targetZ - posZ;
+        yawDegrees = Math.toDegrees(Math.atan2(dx, dz));
+        double horizontal = Math.hypot(dx, dz);
+        if (horizontal > 1e-6) {
+            pitchDegrees = Math.toDegrees(Math.atan2(dy, horizontal));
+        } else {
+            pitchDegrees = 0;
+        }
+        pitchDegrees = Math.max(-GameConstants.MAX_PITCH, Math.min(GameConstants.MAX_PITCH, pitchDegrees));
         syncTransforms();
     }
 
@@ -114,6 +146,27 @@ public class CameraManager {
 
     public void strafeRight(double amount) {
         applyPlanarOffset(getPlanarRight(), amount);
+    }
+
+    public void triggerShake(double intensity, double durationSec) {
+        shakeIntensity = Math.max(shakeIntensity, Math.max(0.0, Math.min(1.0, intensity)));
+        shakeDurationRemaining = Math.max(shakeDurationRemaining, durationSec);
+    }
+
+    public void tickShake(double deltaSec) {
+        if (shakeDurationRemaining <= 0.0) {
+            shakeIntensity = 0.0;
+            shakeOffsetX = 0.0;
+            shakeOffsetY = 0.0;
+            syncTransforms();
+            return;
+        }
+        shakeDurationRemaining -= deltaSec;
+        double decay = Math.max(0.0, shakeDurationRemaining / 0.45);
+        double amp = shakeIntensity * decay * 0.11;
+        shakeOffsetX = (shakeRng.nextDouble() - 0.5) * amp;
+        shakeOffsetY = (shakeRng.nextDouble() - 0.5) * amp * 0.65;
+        syncTransforms();
     }
 
     private Point3D getPlanarForward() {
@@ -165,15 +218,15 @@ public class CameraManager {
     }
 
     private void clampInsideRoom() {
-        double limit = GameConstants.ROOM_HALF_SIZE - GameConstants.PLAYER_RADIUS;
-        posX = Math.max(-limit, Math.min(limit, posX));
-        posZ = Math.max(-limit, Math.min(limit, posZ));
+        double margin = GameConstants.PLAYER_RADIUS;
+        posX = Math.max(-roomHalfX + margin, Math.min(roomHalfX - margin, posX));
+        posZ = Math.max(-roomHalfZ + margin, Math.min(roomHalfZ - margin, posZ));
         posY = GameConstants.EYE_HEIGHT;
     }
 
     private void syncTransforms() {
-        cameraRig.setTranslateX(posX);
-        cameraRig.setTranslateY(posY);
+        cameraRig.setTranslateX(posX + shakeOffsetX);
+        cameraRig.setTranslateY(posY + shakeOffsetY);
         cameraRig.setTranslateZ(posZ);
         yawPivot.setRotate(yawDegrees);
         pitchPivot.setRotate(pitchDegrees);

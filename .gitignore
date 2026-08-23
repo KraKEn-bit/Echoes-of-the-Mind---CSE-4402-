@@ -30,3 +30,7 @@ Thumbs.db
 
 .claude/
 Assets/Act-2/
+
+# Local junk / unused audio — not part of the game build
+*.lnk
+Assets/Menue Audio.wav

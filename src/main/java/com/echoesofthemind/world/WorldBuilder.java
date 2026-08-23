@@ -2,6 +2,8 @@ package com.echoesofthemind.world;
 
 import com.echoesofthemind.GameConstants;
 import com.echoesofthemind.assets.ObjLoader;
+import com.echoesofthemind.audio.SfxPlayer;
+import com.echoesofthemind.puzzle.ClueId;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.PointLight;
@@ -14,6 +16,11 @@ import javafx.scene.shape.MeshView;
 import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
+import javafx.util.Duration;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Interpolator;
+import javafx.animation.Timeline;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -36,6 +43,30 @@ public class WorldBuilder {
     private double noteWidth;
     private double noteHeight;
     private double noteDepth;
+
+    private double doorCenterX;
+    private double doorCenterY;
+    private double doorCenterZ;
+    private double doorHalfW;
+    private double doorHalfH;
+    private double doorHalfD;
+
+    private Group horrorChairRoot;
+    private PointLight chandelierLight;
+    private double chandelierBaseR = GameConstants.CHANDELIER_LIGHT_R;
+    private double chandelierBaseG = GameConstants.CHANDELIER_LIGHT_G;
+    private double chandelierBaseB = GameConstants.CHANDELIER_LIGHT_B;
+    private boolean bulbFlickerInProgress;
+    private boolean libraryBulbTriggered;
+    private boolean libraryChairPending;
+    private boolean libraryChairTriggered;
+    private PointLight projectorLight;
+    private boolean filmHorrorPending;
+    private boolean filmHorrorTriggered;
+
+    private Box chandelierShadowPatch;
+    private PhongMaterial chandelierShadowMat;
+    private boolean act1CompleteWhisperPlayed;
 
     public WorldBuilder() {
         buildBedroom();
@@ -79,6 +110,30 @@ public class WorldBuilder {
 
     public double getNoteDepth() {
         return noteDepth;
+    }
+
+    public double getDoorCenterX() {
+        return doorCenterX;
+    }
+
+    public double getDoorCenterY() {
+        return doorCenterY;
+    }
+
+    public double getDoorCenterZ() {
+        return doorCenterZ;
+    }
+
+    public double getDoorHalfW() {
+        return doorHalfW;
+    }
+
+    public double getDoorHalfH() {
+        return doorHalfH;
+    }
+
+    public double getDoorHalfD() {
+        return doorHalfD;
     }
 
     /**
@@ -208,13 +263,17 @@ public class WorldBuilder {
         PhongMaterial oldSofaMat = material(Color.web("#45362c"));
         PhongMaterial officeSofaMat = material(Color.web("#2e2a26"));
         PhongMaterial chandelierMat = material(Color.web("#c9a84c"));
-        PhongMaterial boxMat = material(Color.web("#d2b48c"));
+        PhongMaterial clueBoxMat = material(Color.web("#1c1612"));
+        PhongMaterial clueChestMat = material(Color.web("#181410"));
+        PhongMaterial clueMetalMat = material(Color.web("#222018"));
         PhongMaterial noteMat = material(Color.web("#e8d9a8"));
 
         Box floor = new Box(roomSize, 0.15, roomSize);
         floor.setMaterial(floorMat);
         floor.setTranslateY(0);
         worldRoot.getChildren().add(floor);
+
+        addChandelierShadow(half);
 
         Box ceiling = new Box(roomSize, 0.1, roomSize);
         ceiling.setMaterial(ceilingMat);
@@ -230,11 +289,19 @@ public class WorldBuilder {
         double deskX = 0;
         double deskZ = -3.0;
         double deskHeight = place(deskMat, new Prop("wooden_desk.obj", deskX, 0, deskZ, 0, 1.12));
-        place(chairMat, new Prop("wooden_chair.obj", 0, 0, -1.75, 180, 1.22));
+        horrorChairRoot = placeProp(chairMat, new Prop("wooden_chair.obj", 0, 0, -1.75, 180, 1.22)).root();
         place(bedMat, Prop.longSide("wooden_bed.obj", -4.6, 0, -1.5, 90, 2.90));
         place(bookshelfMat, new Prop("wooden_bookshelf.obj", 4.0, 0, -half + 0.75, 0, 2.62));
         place(bookshelfMat, new Prop("wooden_bookshelf.obj", half - 0.75, 0, 3.2, -90, 2.62));
-        place(doorMat, new Prop("wooden_door.obj", 1.5, 0, half - 0.12, 0, 2.15));
+        double doorX = 1.5;
+        double doorZ = half - 0.12;
+        double doorHeight = place(doorMat, new Prop("wooden_door.obj", doorX, 0, doorZ, 0, 2.15));
+        doorCenterX = doorX;
+        doorCenterY = doorHeight / 2.0;
+        doorCenterZ = doorZ;
+        doorHalfW = 0.48;
+        doorHalfH = doorHeight / 2.0;
+        doorHalfD = 0.12;
         place(abandonedMat, Prop.clipped("Abandoned_Furn.obj", -3.0, -2.3, 5, 90, 4.5, 2.0, null));
         place(abandonedMat, new Prop("abandoned_furn-2.obj", -2.0, 0, -half + 0.75, -90, 2.62, 1.0, 1.0, 2.2, true, ScaleBy.HEIGHT, null, -6.05));
         double oldSofaHeight = place(oldSofaMat, Prop.longSide("Old_Sofa.obj", -5.2, 0, half - 3.3, 90, 2.70));
@@ -249,6 +316,10 @@ public class WorldBuilder {
                 GameConstants.CHANDELIER_LIGHT_R,
                 GameConstants.CHANDELIER_LIGHT_G,
                 GameConstants.CHANDELIER_LIGHT_B));
+        this.chandelierLight = chandelierLight;
+        chandelierBaseR = GameConstants.CHANDELIER_LIGHT_R;
+        chandelierBaseG = GameConstants.CHANDELIER_LIGHT_G;
+        chandelierBaseB = GameConstants.CHANDELIER_LIGHT_B;
         chandelierLight.setConstantAttenuation(GameConstants.CHANDELIER_LIGHT_CONSTANT);
         chandelierLight.setLinearAttenuation(GameConstants.CHANDELIER_LIGHT_LINEAR);
         chandelierLight.setQuadraticAttenuation(GameConstants.CHANDELIER_LIGHT_QUADRATIC);
@@ -258,21 +329,10 @@ public class WorldBuilder {
         chandelierLight.setTranslateZ(0);
         worldRoot.getChildren().add(chandelierLight);
 
-        double boxScale = 0.065;
-
         double oldSofaX = -5.2;
         double oldSofaZ = half - 3.3;
         double sofaSeatY = 0.48 * oldSofaHeight;
-        double sofaBoxScale = 0.08;
         double sofaCushionSpread = 0.20 * 2.70;
-        placeClueBox(boxMat, oldSofaX + 0.25, sofaSeatY, oldSofaZ - sofaCushionSpread, 10, sofaBoxScale,
-                "Inspect box",
-                "Inside the sofa box: a faded chemical label.\n"
-                        + "\"FIXER — Storehouse stock. Spare key missing from hook.\"");
-        placeClueBox(boxMat, oldSofaX + 0.25, sofaSeatY, oldSofaZ + sofaCushionSpread, -10, sofaBoxScale,
-                "Inspect box",
-                "A torn scrap under the lid:\n"
-                        + "\"Not under the bed. Check the living room when you get out.\"");
 
         double backShelfX = 4.0;
         double backShelfZ = -half + 0.75;
@@ -280,47 +340,45 @@ public class WorldBuilder {
         double rightShelfZ = 3.2;
         double shelfHalfDepth = 0.70;
         double shelfBoxLift = 0.02;
-        double shelfBoxScale = boxScale * 0.78;
-        // Shelf board tops (metres) for wooden_bookshelf.obj at scale 2.62
         double shelfY5 = 1.3;
         double shelfY6 = 1.1;
         double backBoxZ = backShelfZ - shelfHalfDepth * 0.38;
         double rightBoxX = rightShelfX + shelfHalfDepth * 0.36;
 
-        // Back-wall shelf — middle shelf, empty cubby to the right of the flat books
-        placeClueBox(boxMat,
-                backShelfX + 0.55,
-                shelfY5 + shelfBoxLift,
-                backBoxZ,
-                0, shelfBoxScale,
-                "Inspect shelf box",
-                "Dusty note folded inside:\n"
-                        + "\"Key was moved after the film was hidden in the floorboards.\"");
+        // --- Act 1 clue chain (Stage 1: Box 1 opens; others show locked examine text) ---
+        // Box 1 — Memory / locket (desk, unlocked)
+        placeClueBox(ClueId.MEMORY_LOCKET, "Office_Box.obj", clueBoxMat,
+                deskX + 0.55, deskHeight, deskZ + 0.08, 8, 0.11);
 
-        // Back-wall shelf — upper shelf, left cubby
-        placeClueBox(boxMat,
-                backShelfX - 0.3,
-                shelfY6 + shelfBoxLift,
-                backBoxZ,
-                0, shelfBoxScale,
-                "Inspect shelf box",
-                "Empty… except a rust outline shaped like a key.\n"
-                        + "Someone took it recently.");
+        // Box 2 — Clock rotary lock (right-wall shelf)
+        placeClueBox(ClueId.CLOCK_BOX, "Office_Box.obj", clueBoxMat,
+                rightBoxX, shelfY5 + shelfBoxLift - 0.17, rightShelfZ - 0.4, -90, 0.10);
 
-        // Right-wall shelf — middle shelf, left empty gap (deeper in cubby, not in front)
-        placeClueBox(boxMat,
-                rightBoxX,
-                shelfY5 + shelfBoxLift - 0.17,
-                rightShelfZ - 0.4,
-                -90, shelfBoxScale,
-                "Inspect shelf box",
-                "Hidden in the shelf box: scribbled map mark pointing past the bedroom door.\n"
-                        + "The spare key is not in this room.");
+        // Box 3 — Library chest (back-wall upper shelf)
+        // Office_Box scaled up — Chest-box.obj is ~500k faces and kills FPS up close
+        placeClueBox(ClueId.LIBRARY_BOX, "Office_Box.obj", clueChestMat,
+                backShelfX - 0.3, shelfY6 + shelfBoxLift, backBoxZ, 0, 0.15);
 
-        placeClueBox(boxMat, deskX + 0.7, deskHeight, deskZ + 0.05, 12, boxScale,
-                "Inspect desk box",
-                "A short note under the lid:\n"
-                        + "\"Out of fixer. Storehouse. Don't forget the spare key.\"");
+        // Box 4 — Film reel (desk darkroom side)
+        placeClueBox(ClueId.FILM_REEL, "Office_Box.obj", clueMetalMat,
+                deskX - 0.55, deskHeight + 0.02, deskZ - 0.15, -15, 0.09);
+
+        projectorLight = new PointLight(Color.color(0.72, 0.78, 0.95));
+        projectorLight.setConstantAttenuation(0.6);
+        projectorLight.setLinearAttenuation(0.04);
+        projectorLight.setQuadraticAttenuation(0.08);
+        projectorLight.setMaxRange(5.5);
+        projectorLight.setTranslateX(deskX - 0.45);
+        projectorLight.setTranslateY(deskHeight + 0.55);
+        projectorLight.setTranslateZ(deskZ - 0.12);
+        projectorLight.setLightOn(false);
+        worldRoot.getChildren().add(projectorLight);
+
+        // Boxes 5 & 6 — Dual-locked chests (sofa)
+        placeClueBox(ClueId.SOFA_CHEST_A, "Office_Box.obj", clueChestMat,
+                oldSofaX + 0.25, sofaSeatY, oldSofaZ - sofaCushionSpread, 10, 0.16);
+        placeClueBox(ClueId.SOFA_CHEST_B, "Office_Box.obj", clueChestMat,
+                oldSofaX + 0.25, sofaSeatY, oldSofaZ + sofaCushionSpread, -10, 0.16);
 
         noteWidth = 0.45;
         noteHeight = 0.06;
@@ -337,8 +395,184 @@ public class WorldBuilder {
         worldRoot.getChildren().add(noteBox);
     }
 
+    /** Dark floor patch from the chandelier toward the old sofa — Box 3 shadow clue. */
+    private void addChandelierShadow(double half) {
+        double oldSofaX = -5.2;
+        double oldSofaZ = half - 3.3;
+        double shadowLen = Math.hypot(oldSofaX, oldSofaZ);
+        double centerX = oldSofaX * 0.42;
+        double centerZ = oldSofaZ * 0.42;
+        double angleDeg = Math.toDegrees(Math.atan2(oldSofaX, oldSofaZ));
+
+        chandelierShadowMat = material(Color.color(0.10, 0.08, 0.06));
+        chandelierShadowPatch = new Box(shadowLen * 0.88, 0.025, 1.05);
+        chandelierShadowPatch.setMaterial(chandelierShadowMat);
+        chandelierShadowPatch.setTranslateX(centerX);
+        chandelierShadowPatch.setTranslateY(0.07);
+        chandelierShadowPatch.setTranslateZ(centerZ);
+        chandelierShadowPatch.getTransforms().add(new Rotate(angleDeg, Rotate.Y_AXIS));
+        worldRoot.getChildren().add(chandelierShadowPatch);
+    }
+
+    /** Makes the floor shadow read clearly after the library chest note. */
+    public void revealChandelierShadowClue() {
+        if (chandelierShadowMat != null) {
+            chandelierShadowMat.setDiffuseColor(Color.color(0.035, 0.028, 0.022));
+        }
+    }
+
+    /** One whisper when the player closes the final Act 1 chest panel. */
+    public void playAct1CompleteWhisper() {
+        if (act1CompleteWhisperPlayed) {
+            return;
+        }
+        act1CompleteWhisperPlayed = true;
+        SfxPlayer.playSlowMoForDuration(
+                "Stay-Inside_Whisper.wav",
+                GameConstants.ACT1_COMPLETE_WHISPER_SECONDS,
+                GameConstants.ACT1_COMPLETE_WHISPER_VOLUME);
+    }
+
+    /** Gentle continuous brightness wobble on the ceiling light. */
+    public void tickChandelierMicroFlicker(double timeSec) {
+        if (chandelierLight == null || bulbFlickerInProgress || !chandelierLight.isLightOn()) {
+            return;
+        }
+        double amp = GameConstants.CHANDELIER_MICRO_FLICKER_AMP;
+        double wobble = 1.0
+                + amp * (Math.sin(timeSec * 5.1) * 0.6 + Math.sin(timeSec * 13.7 + 0.8) * 0.4);
+        chandelierLight.setColor(Color.color(
+                clamp01(chandelierBaseR * wobble),
+                clamp01(chandelierBaseG * wobble),
+                clamp01(chandelierBaseB * wobble)));
+    }
+
+    private static double clamp01(double value) {
+        return Math.max(0.0, Math.min(1.0, value));
+    }
+
+    /** Bulb flicker when Box 3 opens. Chair horror is queued until the clue panel closes. */
+    public void triggerLibraryBulbFlicker() {
+        if (libraryBulbTriggered) {
+            return;
+        }
+        libraryBulbTriggered = true;
+        bulbFlickerInProgress = true;
+
+        Runnable stopBulbSfx = SfxPlayer.playStoppable("failing-lightbulb.wav");
+
+        if (chandelierLight != null) {
+            Color dim = Color.color(
+                    GameConstants.CHANDELIER_LIGHT_R * 0.12,
+                    GameConstants.CHANDELIER_LIGHT_G * 0.12,
+                    GameConstants.CHANDELIER_LIGHT_B * 0.12);
+
+            double flickerMs = GameConstants.BULB_FLICKER_SECONDS * 1000.0;
+            double stepMs = 175.0;
+            List<KeyFrame> frames = new ArrayList<>();
+
+            for (double t = 0; t < flickerMs; t += stepMs) {
+                final boolean lit = ((int) (t / stepMs) % 2) == 0;
+                frames.add(new KeyFrame(Duration.millis(t), e -> chandelierLight.setLightOn(lit)));
+            }
+
+            frames.add(new KeyFrame(Duration.millis(flickerMs), e -> {
+                chandelierLight.setLightOn(true);
+                chandelierLight.setColor(dim);
+                chandelierBaseR = dim.getRed();
+                chandelierBaseG = dim.getGreen();
+                chandelierBaseB = dim.getBlue();
+                bulbFlickerInProgress = false;
+                stopBulbSfx.run();
+            }));
+
+            Timeline flicker = new Timeline(frames.toArray(KeyFrame[]::new));
+            flicker.play();
+        } else {
+            Timeline stopSound = new Timeline(
+                    new KeyFrame(Duration.seconds(GameConstants.BULB_FLICKER_SECONDS), e -> stopBulbSfx.run()));
+            stopSound.play();
+        }
+    }
+
+    public void queueLibraryChairHorror() {
+        if (!libraryChairTriggered) {
+            libraryChairPending = true;
+        }
+    }
+
+    /** Slow chair turn + moving-a-chair.mp3 — runs after the player closes Box 3. */
+    public void playPendingLibraryChairHorror() {
+        if (!libraryChairPending || libraryChairTriggered || horrorChairRoot == null) {
+            return;
+        }
+        libraryChairPending = false;
+        libraryChairTriggered = true;
+
+        Rotate spin = new Rotate(0, Rotate.Y_AXIS);
+        horrorChairRoot.getTransforms().add(spin);
+
+        Duration turnDuration = Duration.seconds(GameConstants.CHAIR_HORROR_TURN_SECONDS);
+        Interpolator slowTurn = Interpolator.SPLINE(0.2, 0.0, 0.4, 1.0);
+        Runnable stopChairSfx = SfxPlayer.playSlowMoForDuration(
+                "moving-a-chair.mp3",
+                GameConstants.CHAIR_HORROR_TURN_SECONDS);
+
+        Timeline turn = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(spin.angleProperty(), 0)),
+                new KeyFrame(turnDuration, e -> stopChairSfx.run(), new KeyValue(spin.angleProperty(), 180, slowTurn)));
+        turn.play();
+    }
+
+    public void queueFilmHorror() {
+        if (!filmHorrorTriggered) {
+            filmHorrorPending = true;
+        }
+    }
+
+    /** Whisper + desk projector flash after the player closes Box 4. */
+    public void playPendingFilmHorror() {
+        if (!filmHorrorPending || filmHorrorTriggered) {
+            return;
+        }
+        filmHorrorPending = false;
+        filmHorrorTriggered = true;
+
+        SfxPlayer.playSlowMoForDuration(
+                "Stay-Inside_Whisper.wav",
+                GameConstants.WHISPER_PLAY_SECONDS);
+
+        if (projectorLight == null) {
+            return;
+        }
+
+        Color flashColor = Color.color(0.88, 0.90, 1.0);
+        projectorLight.setColor(flashColor);
+        projectorLight.setMaxRange(7.5);
+
+        double flashMs = GameConstants.PROJECTOR_FLASH_SECONDS * 1000.0;
+        double stepMs = 280.0;
+        List<KeyFrame> frames = new ArrayList<>();
+
+        for (double t = 0; t < flashMs - 350; t += stepMs) {
+            final boolean lit = ((int) (t / stepMs) % 2) == 0;
+            frames.add(new KeyFrame(Duration.millis(t), e -> projectorLight.setLightOn(lit)));
+        }
+        frames.add(new KeyFrame(Duration.millis(flashMs - 350), e -> projectorLight.setLightOn(true)));
+        frames.add(new KeyFrame(Duration.millis(flashMs), e -> projectorLight.setLightOn(false)));
+
+        Timeline flash = new Timeline(frames.toArray(KeyFrame[]::new));
+        flash.play();
+    }
+
+    private record PlacedProp(Group root, double height) {}
+
     /** Loads and places one OBJ prop. Returns the prop height in metres (for stacking items on top). */
     private double place(PhongMaterial mat, Prop prop) {
+        return placeProp(mat, prop).height();
+    }
+
+    private PlacedProp placeProp(PhongMaterial mat, Prop prop) {
         try {
             ObjLoader.LoadedMesh loaded = ObjLoader.load(
                     Path.of("Assets", "Act-1", prop.file),
@@ -382,7 +616,7 @@ public class WorldBuilder {
                 }
                 registerCollider(prop.x, prop.z, collW, collD, prop.rotation);
             }
-            return worldH;
+            return new PlacedProp(propRoot, worldH);
         } catch (IOException e) {
             System.err.println("Could not load " + prop.file + ", using placeholder box: " + e.getMessage());
             double w = prop.scale * 0.6;
@@ -390,14 +624,15 @@ public class WorldBuilder {
             double h = prop.scaleBy == ScaleBy.HEIGHT ? prop.scale : prop.scale * 0.35;
             Box box = new Box(w, h, d);
             box.setMaterial(mat);
-            box.setTranslateX(prop.x);
-            box.setTranslateY(prop.y + h / 2.0);
-            box.setTranslateZ(prop.z);
-            worldRoot.getChildren().add(box);
+            Group fallbackRoot = new Group(box);
+            fallbackRoot.setTranslateX(prop.x);
+            fallbackRoot.setTranslateY(prop.y + h / 2.0);
+            fallbackRoot.setTranslateZ(prop.z);
+            worldRoot.getChildren().add(fallbackRoot);
             if (prop.solid) {
                 registerCollider(prop.x, prop.z, w, d, prop.rotation);
             }
-            return h;
+            return new PlacedProp(fallbackRoot, h);
         }
     }
 
@@ -410,30 +645,36 @@ public class WorldBuilder {
     }
 
     private void placeClueBox(
+            ClueId clueId,
+            String objFile,
             PhongMaterial mat,
             double x,
             double y,
             double z,
             double rotation,
-            double scale,
-            String hintLabel,
-            String clueText) {
+            double targetHeightM) {
         try {
-            ObjLoader.LoadedMesh loaded = ObjLoader.load(Path.of("Assets", "Act-1", "Office_Box.obj"), mat.getDiffuseColor());
-            if (!loaded.textured) {
-                applyMaterial(loaded.root, mat);
-            }
+            ObjLoader.LoadedMesh loaded = ObjLoader.load(
+                    Path.of("Assets", "Act-1", objFile),
+                    mat.getDiffuseColor(),
+                    null,
+                    null,
+                    GameConstants.MAX_CLUE_OBJ_FACES);
+            // Flat dark material — the Office_Box albedo texture reads as a glowing quest marker.
+            applyMaterial(loaded.root, mat);
 
-            double baseScale = 0.065;
-            double targetH = 0.22 * scale / baseScale;
-            double uniformScale = targetH / Math.max(loaded.height, 1e-6);
+            double uniformScale = targetHeightM / Math.max(loaded.height, 1e-6);
             loaded.root.getTransforms().add(new Scale(uniformScale, uniformScale, uniformScale, 0, 0, 0));
 
             double targetW = loaded.width * uniformScale;
+            double targetH = loaded.height * uniformScale;
             double targetD = loaded.depth * uniformScale;
 
             if (rotation != 0) {
                 loaded.root.getTransforms().add(new Rotate(rotation, Rotate.Y_AXIS));
+            }
+            if (loaded.root instanceof MeshView meshView) {
+                meshView.setCullFace(CullFace.BACK);
             }
             loaded.root.setTranslateX(x);
             loaded.root.setTranslateY(y);
@@ -442,8 +683,7 @@ public class WorldBuilder {
 
             interactableBoxes.add(new InteractableBox(
                     loaded.root,
-                    hintLabel,
-                    clueText,
+                    clueId,
                     x,
                     y + targetH / 2.0,
                     z,
@@ -454,10 +694,10 @@ public class WorldBuilder {
                     y,
                     z));
         } catch (IOException e) {
-            System.err.println("Could not load Office_Box.obj: " + e.getMessage());
-            double w = 0.35;
-            double h = 0.22;
-            double d = 0.30;
+            System.err.println("Could not load " + objFile + ": " + e.getMessage());
+            double w = targetHeightM * 0.9;
+            double h = targetHeightM;
+            double d = targetHeightM * 0.75;
             Box fallback = new Box(w, h, d);
             fallback.setMaterial(mat);
             fallback.setTranslateX(x);
@@ -466,8 +706,7 @@ public class WorldBuilder {
             worldRoot.getChildren().add(fallback);
             interactableBoxes.add(new InteractableBox(
                     fallback,
-                    hintLabel,
-                    clueText,
+                    clueId,
                     x,
                     y + h / 2.0,
                     z,

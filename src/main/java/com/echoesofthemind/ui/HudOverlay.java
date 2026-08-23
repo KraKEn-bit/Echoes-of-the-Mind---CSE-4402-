@@ -1,5 +1,7 @@
 package com.echoesofthemind.ui;
 
+import com.echoesofthemind.Act3Constants;
+import com.echoesofthemind.GameConstants;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
@@ -15,7 +17,10 @@ import javafx.scene.text.TextAlignment;
 public class HudOverlay {
 
     private static final String NOTE_TEXT =
-            "The spare key isn't here. Check the living room.\n(Press E to close)";
+            "Darkroom log — fixer almost gone.\n"
+                    + "Without it the reel will blank in minutes.\n"
+                    + "Last spare bottle: the old storehouse.\n\n"
+                    + "(Press E to close)";
 
     private static final String INTRO_TITLE = "Echoes of the Mind";
 
@@ -34,29 +39,121 @@ public class HudOverlay {
 
     private final Label crosshair = new Label("+");
     private final Label interactHint = new Label("[ E ] Read note");
+    private final Label glowstickCounter = new Label("Glowsticks: 6");
     private final Label notePanel = new Label(NOTE_TEXT);
 
     private final Label introTitle = new Label(INTRO_TITLE);
     private final Label introBody = new Label(INTRO_BODY);
     private final Label introPrompt = new Label(INTRO_PROMPT);
     private final VBox introOverlay = new VBox(28, introTitle, introBody, introPrompt);
+    private final Label gameOverTitle = new Label(Act3Constants.GAME_OVER_TITLE);
+    private final Label gameOverPrompt = new Label(Act3Constants.GAME_OVER_RETRY_HINT);
+    private final VBox gameOverOverlay = new VBox(32, gameOverTitle, gameOverPrompt);
+    private final CombinationLockPanel combinationLock = new CombinationLockPanel();
+    private final AtmosphereOverlay atmosphere = new AtmosphereOverlay();
+    private final FilmReelOverlay filmReel = new FilmReelOverlay();
+    private final Act4FinaleOverlay act4Finale = new Act4FinaleOverlay();
 
     public HudOverlay() {
-        // Let mouse clicks reach the 3D SubScene beneath this overlay
         root.setPickOnBounds(false);
         root.setMouseTransparent(true);
+        root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        root.setPrefSize(GameConstants.VIEW_WIDTH, GameConstants.VIEW_HEIGHT);
 
         styleCrosshair();
         styleInteractHint();
+        styleGlowstickCounter();
         styleNotePanel();
         styleIntroOverlay();
-        root.getChildren().addAll(crosshair, interactHint, notePanel, introOverlay);
+        styleGameOverOverlay();
+        atmosphere.setMouseTransparent(true);
+        root.getChildren().addAll(
+                crosshair,
+                glowstickCounter,
+                interactHint,
+                notePanel,
+                introOverlay,
+                gameOverOverlay,
+                combinationLock.getRoot(),
+                atmosphere,
+                filmReel,
+                act4Finale);
+        atmosphere.bindToParentSize(root.widthProperty(), root.heightProperty());
+        StackPane.setAlignment(atmosphere, Pos.CENTER);
+        StackPane.setAlignment(filmReel, Pos.CENTER);
+        StackPane.setAlignment(act4Finale, Pos.CENTER);
+        act4Finale.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        filmReel.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         notePanel.setVisible(false);
         interactHint.setVisible(false);
+        glowstickCounter.setVisible(false);
+        introOverlay.setVisible(false);
+        gameOverOverlay.setVisible(false);
+        act4Finale.prepare();
+    }
+
+    public CombinationLockPanel getCombinationLockPanel() {
+        return combinationLock;
+    }
+
+    public void setCombinationLockVisible(boolean visible) {
+        if (visible) {
+            if (!combinationLock.isVisible()) {
+                combinationLock.show();
+            }
+        } else {
+            combinationLock.hide();
+        }
     }
 
     public StackPane getRoot() {
         return root;
+    }
+
+    public void tickAtmosphere(long nowNanos) {
+        atmosphere.tick(nowNanos);
+    }
+
+    /** Act 1 baseline — no jumpscare tint carried over from later acts. */
+    public void tickAtmosphereBaseline(long nowNanos, double deltaSec) {
+        atmosphere.setPressure(1.0);
+        atmosphere.setGrainScale(0.0);
+        atmosphere.setScareFlinchStrength(0.0);
+        atmosphere.tick(nowNanos, deltaSec);
+    }
+
+    public void resetAtmosphere() {
+        atmosphere.reset();
+    }
+
+    public void tickAtmosphere(
+            long nowNanos,
+            double deltaSec,
+            double pressure,
+            double vignettePulse,
+            double scareFlinchStrength,
+            double chasePulse) {
+        tickAtmosphere(nowNanos, deltaSec, pressure, 1.0, vignettePulse, scareFlinchStrength, chasePulse);
+    }
+
+    public void tickAtmosphere(
+            long nowNanos,
+            double deltaSec,
+            double pressure,
+            double grainScale,
+            double vignettePulse,
+            double scareFlinchStrength,
+            double chasePulse) {
+        atmosphere.setPressure(pressure);
+        atmosphere.setGrainScale(grainScale);
+        atmosphere.setScareFlinchStrength(scareFlinchStrength);
+        if (vignettePulse > 0.01) {
+            atmosphere.triggerScareFlinch(vignettePulse);
+        }
+        if (chasePulse > 0.01) {
+            atmosphere.triggerPulse(chasePulse);
+        }
+        atmosphere.tick(nowNanos, deltaSec);
     }
 
     public void setInteractHintVisible(boolean visible) {
@@ -67,6 +164,22 @@ public class HudOverlay {
         if (text != null && !text.isEmpty()) {
             interactHint.setText(text);
         }
+    }
+
+    public void setGlowstickCounterVisible(boolean visible) {
+        glowstickCounter.setVisible(visible);
+    }
+
+    public void setGlowstickCount(int count) {
+        if (count <= 0) {
+            glowstickCounter.setText("Glowsticks: —");
+        } else {
+            glowstickCounter.setText("Glowsticks: ∞");
+        }
+    }
+
+    public void setGlowstickStatus(String text) {
+        glowstickCounter.setText(text);
     }
 
     public void setNotePanelVisible(boolean visible) {
@@ -97,8 +210,48 @@ public class HudOverlay {
         introOverlay.setVisible(visible);
     }
 
+    public void setGameOverVisible(boolean visible) {
+        gameOverOverlay.setVisible(visible);
+        if (visible) {
+            crosshair.setVisible(false);
+        }
+    }
+
+    public boolean isGameOverVisible() {
+        return gameOverOverlay.isVisible();
+    }
+
+    public FilmReelOverlay getFilmReelOverlay() {
+        return filmReel;
+    }
+
+    public void prepareAct4Finale() {
+        notePanel.setVisible(false);
+        act4Finale.prepare();
+    }
+
+    public void beginAct4FinaleReveal() {
+        notePanel.setVisible(false);
+        act4Finale.beginReveal();
+    }
+
+    public void tickAct4Finale(double deltaSec) {
+        act4Finale.tick(deltaSec);
+    }
+
+    public boolean isAct4FinaleActive() {
+        return act4Finale.isActive();
+    }
+
+    public boolean isAct4FinaleRetryVisible() {
+        return act4Finale.isRetryVisible();
+    }
+
     public void setPointerLockHintVisible(boolean visible) {
-        boolean panelOpen = notePanel.isVisible();
+        boolean panelOpen = notePanel.isVisible()
+                || combinationLock.isVisible()
+                || filmReel.isPlaying()
+                || act4Finale.isActive();
         if (!panelOpen) {
             crosshair.setText(visible ? "+" : "Click view to capture mouse (Esc to release)");
         } else {
@@ -117,6 +270,13 @@ public class HudOverlay {
         interactHint.setTextFill(Color.web("#d4c4a8"));
         StackPane.setAlignment(interactHint, Pos.BOTTOM_CENTER);
         StackPane.setMargin(interactHint, new javafx.geometry.Insets(0, 0, 48, 0));
+    }
+
+    private void styleGlowstickCounter() {
+        glowstickCounter.setFont(Font.font("Consolas", FontWeight.BOLD, 15));
+        glowstickCounter.setTextFill(Color.web("#6ecf5a"));
+        StackPane.setAlignment(glowstickCounter, Pos.TOP_RIGHT);
+        StackPane.setMargin(glowstickCounter, new javafx.geometry.Insets(36, 42, 0, 0));
     }
 
     private void styleNotePanel() {
@@ -160,5 +320,24 @@ public class HudOverlay {
         introOverlay.setPrefWidth(Double.MAX_VALUE);
         introOverlay.setStyle("-fx-background-color: rgba(2, 2, 4, 0.94);");
         StackPane.setAlignment(introOverlay, Pos.CENTER);
+    }
+
+    private void styleGameOverOverlay() {
+        gameOverTitle.setFont(Font.font("Chiller", FontWeight.BOLD, 72));
+        gameOverTitle.setTextFill(Color.web("#9a1f1f"));
+        gameOverTitle.setStyle("-fx-letter-spacing: 4px;");
+        gameOverTitle.setAlignment(Pos.CENTER);
+        gameOverTitle.setTextAlignment(TextAlignment.CENTER);
+        gameOverTitle.setMaxWidth(Double.MAX_VALUE);
+
+        gameOverPrompt.setFont(Font.font("Chiller", FontWeight.NORMAL, 30));
+        gameOverPrompt.setTextFill(Color.web("#8a8578"));
+        gameOverPrompt.setAlignment(Pos.CENTER);
+        gameOverPrompt.setTextAlignment(TextAlignment.CENTER);
+
+        gameOverOverlay.setAlignment(Pos.CENTER);
+        gameOverOverlay.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        gameOverOverlay.setStyle("-fx-background-color: rgba(2, 2, 4, 0.96);");
+        StackPane.setAlignment(gameOverOverlay, Pos.CENTER);
     }
 }

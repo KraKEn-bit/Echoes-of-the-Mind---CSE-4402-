@@ -4,6 +4,7 @@ import com.echoesofthemind.GameConstants;
 import com.echoesofthemind.camera.CameraManager;
 import com.echoesofthemind.input.InputHandler;
 import com.echoesofthemind.interaction.InteractionController;
+import com.echoesofthemind.puzzle.PuzzleProgress;
 import com.echoesofthemind.ui.HudOverlay;
 import com.echoesofthemind.world.WorldBuilder;
 import javafx.scene.AmbientLight;
@@ -27,7 +28,8 @@ public class Act1Game {
     public Act1Game() {
         WorldBuilder worldBuilder = new WorldBuilder();
         CameraManager cameraManager = new CameraManager();
-        InteractionController interaction = new InteractionController(worldBuilder);
+        PuzzleProgress puzzleProgress = new PuzzleProgress();
+        InteractionController interaction = new InteractionController(worldBuilder, puzzleProgress);
 
         AmbientLight ambient = new AmbientLight(
                 Color.color(GameConstants.AMBIENT_LEVEL, GameConstants.AMBIENT_LEVEL * 0.9, GameConstants.AMBIENT_LEVEL * 1.1));
@@ -61,8 +63,10 @@ public class Act1Game {
         cameraManager.setSpawn(0, 1.5, 0);
 
         viewStack.getChildren().addAll(subScene, hud.getRoot());
+        StackPane.setAlignment(hud.getRoot(), javafx.geometry.Pos.CENTER);
+        hud.getRoot().setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
-        gameLoop = new GameLoop(cameraManager, inputHandler, interaction, hud, flashlight);
+        gameLoop = new GameLoop(cameraManager, inputHandler, interaction, hud, flashlight, worldBuilder);
     }
 
     public StackPane getViewStack() {

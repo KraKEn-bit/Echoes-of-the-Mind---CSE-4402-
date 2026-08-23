@@ -134,6 +134,11 @@ public final class MtlLoader {
             return null;
         }
         if (rawPath.length() > 1 && rawPath.charAt(1) == ':') {
+            String fileName = Path.of(rawPath.replace('\\', '/')).getFileName().toString();
+            Path byFileName = mtlDir.resolve("textures").resolve(fileName);
+            if (Files.isRegularFile(byFileName)) {
+                return byFileName;
+            }
             return null;
         }
 

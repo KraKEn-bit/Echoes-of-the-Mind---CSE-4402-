@@ -31,6 +31,12 @@ public class InputHandler {
 
     private boolean pointerLocked;
     private boolean interactPressedThisFrame;
+    private boolean escapePressedThisFrame;
+    private boolean backspacePressedThisFrame;
+    private boolean enterPressedThisFrame;
+    private boolean throwPressedThisFrame;
+    private boolean retryPressedThisFrame;
+    private int digitPressedThisFrame = -1;
 
     private double accumulatedMouseDeltaX;
     private double accumulatedMouseDeltaY;
@@ -54,7 +60,24 @@ public class InputHandler {
                 interactPressedThisFrame = true;
             }
             if (e.getCode() == KeyCode.ESCAPE) {
+                escapePressedThisFrame = true;
                 releasePointerLock();
+            }
+            if (e.getCode() == KeyCode.BACK_SPACE) {
+                backspacePressedThisFrame = true;
+            }
+            if (e.getCode() == KeyCode.ENTER) {
+                enterPressedThisFrame = true;
+            }
+            if (e.getCode() == KeyCode.Q) {
+                throwPressedThisFrame = true;
+            }
+            if (e.getCode() == KeyCode.R) {
+                retryPressedThisFrame = true;
+            }
+            int digit = keyCodeToDigit(e.getCode());
+            if (digit >= 0) {
+                digitPressedThisFrame = digit;
             }
         });
         scene.setOnKeyReleased(e -> heldKeys.remove(e.getCode()));
@@ -203,5 +226,68 @@ public class InputHandler {
             return true;
         }
         return false;
+    }
+
+    public boolean consumeEscapePressed() {
+        if (escapePressedThisFrame) {
+            escapePressedThisFrame = false;
+            return true;
+        }
+        return false;
+    }
+
+    public boolean consumeBackspacePressed() {
+        if (backspacePressedThisFrame) {
+            backspacePressedThisFrame = false;
+            return true;
+        }
+        return false;
+    }
+
+    public boolean consumeEnterPressed() {
+        if (enterPressedThisFrame) {
+            enterPressedThisFrame = false;
+            return true;
+        }
+        return false;
+    }
+
+    public boolean consumeThrowPressed() {
+        if (throwPressedThisFrame) {
+            throwPressedThisFrame = false;
+            return true;
+        }
+        return false;
+    }
+
+    public boolean consumeRetryPressed() {
+        if (retryPressedThisFrame) {
+            retryPressedThisFrame = false;
+            return true;
+        }
+        return false;
+    }
+
+    /** Returns 0–9 when a digit key was pressed this frame, otherwise -1. */
+    public int consumeDigitPressed() {
+        int digit = digitPressedThisFrame;
+        digitPressedThisFrame = -1;
+        return digit;
+    }
+
+    private static int keyCodeToDigit(KeyCode code) {
+        return switch (code) {
+            case DIGIT0, NUMPAD0 -> 0;
+            case DIGIT1, NUMPAD1 -> 1;
+            case DIGIT2, NUMPAD2 -> 2;
+            case DIGIT3, NUMPAD3 -> 3;
+            case DIGIT4, NUMPAD4 -> 4;
+            case DIGIT5, NUMPAD5 -> 5;
+            case DIGIT6, NUMPAD6 -> 6;
+            case DIGIT7, NUMPAD7 -> 7;
+            case DIGIT8, NUMPAD8 -> 8;
+            case DIGIT9, NUMPAD9 -> 9;
+            default -> -1;
+        };
     }
 }

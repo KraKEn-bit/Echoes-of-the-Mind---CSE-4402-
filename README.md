@@ -1,4 +1,4 @@
-# Echoes of the Mind — CSE 4402
+# Echoes of the Mind 
 
 **Echoes of the Mind** is a first-person horror puzzle game developed as a **CSE 4402 (Visual Laboratory)** team project. The player moves through **four connected acts** in one session: solve clues in a locked bedroom, survive the living room, infiltrate a storehouse for photographic fixer, and develop a reel in a darkroom where the truth—and something hunting them—finally surfaces.
 
